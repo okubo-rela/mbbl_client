@@ -1,8 +1,37 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:characters/characters.dart';
 
 class BubbleMarkerPainter {
+  /// Format bubble text: 20 chars per line, max 3 lines (60 chars total), truncate with …
+  static String _formatBubbleText(String text) {
+    final chars = text.characters;
+    const charsPerLine = 20;
+
+    if (chars.length <= charsPerLine) {
+      return text;
+    } else if (chars.length <= charsPerLine * 2) {
+      // 2 lines
+      final firstLine = chars.take(charsPerLine).string;
+      final secondLine = chars.skip(charsPerLine).string;
+      return '$firstLine\n$secondLine';
+    } else if (chars.length <= charsPerLine * 3) {
+      // 3 lines
+      final firstLine = chars.take(charsPerLine).string;
+      final secondLine = chars.skip(charsPerLine).take(charsPerLine).string;
+      final thirdLine = chars.skip(charsPerLine * 2).string;
+      return '$firstLine\n$secondLine\n$thirdLine';
+    } else {
+      // Truncate to 60 chars and add …
+      final firstLine = chars.take(charsPerLine).string;
+      final secondLine = chars.skip(charsPerLine).take(charsPerLine).string;
+      final thirdLine = chars.skip(charsPerLine * 2).take(charsPerLine).string;
+      return '$firstLine\n$secondLine\n$thirdLine…';
+    }
+  }
+
+
   static Future<Uint8List> createBubbleMarker({
     required String breathType,
     String? userInitial,
@@ -24,11 +53,10 @@ class BubbleMarkerPainter {
     TextPainter? textPainter;
 
     if (bubbleText != null && bubbleText.isNotEmpty) {
+      final formattedText = _formatBubbleText(bubbleText);
       textPainter = TextPainter(
         text: TextSpan(
-          text: bubbleText.length > 20
-              ? '${bubbleText.substring(0, 20)}...'
-              : bubbleText,
+          text: formattedText,
           style: const TextStyle(
             color: Colors.white,
             fontSize: 12,
@@ -36,9 +64,10 @@ class BubbleMarkerPainter {
           ),
         ),
         textDirection: TextDirection.ltr,
-        maxLines: 1,
+        textAlign: TextAlign.left,
+        maxLines: 3,
       );
-      textPainter.layout(maxWidth: 120);
+      textPainter.layout(maxWidth: 280);
       bubbleWidth = textPainter.width + 20;
       bubbleHeight = textPainter.height + 12;
     }
