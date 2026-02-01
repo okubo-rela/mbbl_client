@@ -4,11 +4,9 @@ import '../datasources/bubble_remote_datasource.dart';
 
 class BubbleRepositoryImpl implements BubbleRepository {
   final BubbleRemoteDataSource remoteDataSource;
-  final String Function() getAccessToken;
 
   BubbleRepositoryImpl({
     required this.remoteDataSource,
-    required this.getAccessToken,
   });
 
   @override
@@ -20,13 +18,7 @@ class BubbleRepositoryImpl implements BubbleRepository {
     String? poiId,
     List<String>? base64Images,
   }) async {
-    final accessToken = getAccessToken();
-    if (accessToken.isEmpty) {
-      throw Exception('Not authenticated');
-    }
-
     return await remoteDataSource.createBubble(
-      accessToken: accessToken,
       body: body,
       breathType: breathType,
       latitude: latitude,
@@ -44,10 +36,7 @@ class BubbleRepositoryImpl implements BubbleRepository {
     double? neLng,
     String? breathType,
   }) async {
-    final accessToken = getAccessToken();
-
     return await remoteDataSource.getBubbles(
-      accessToken: accessToken.isNotEmpty ? accessToken : null,
       swLat: swLat,
       swLng: swLng,
       neLat: neLat,
@@ -58,14 +47,6 @@ class BubbleRepositoryImpl implements BubbleRepository {
 
   @override
   Future<void> deleteBubble(String id) async {
-    final accessToken = getAccessToken();
-    if (accessToken.isEmpty) {
-      throw Exception('Not authenticated');
-    }
-
-    return await remoteDataSource.deleteBubble(
-      accessToken: accessToken,
-      id: id,
-    );
+    return await remoteDataSource.deleteBubble(id: id);
   }
 }

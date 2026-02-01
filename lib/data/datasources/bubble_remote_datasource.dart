@@ -1,15 +1,14 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
+import 'package:http/http.dart' show BaseClient;
 import '../../core/constants/api_constants.dart';
 import '../models/bubble_model.dart';
 
 class BubbleRemoteDataSource {
-  final http.Client client;
+  final BaseClient client;
 
   BubbleRemoteDataSource({required this.client});
 
   Future<BubbleModel> createBubble({
-    required String accessToken,
     required String body,
     required String breathType,
     required double latitude,
@@ -25,15 +24,13 @@ class BubbleRemoteDataSource {
       'latitude': latitude,
       'longitude': longitude,
       if (poiId != null) 'poi_id': poiId,
-      if (base64Images != null && base64Images.isNotEmpty)
-        'images': base64Images,
+      if (base64Images?.isNotEmpty ?? false) 'images': base64Images,
     };
 
     final response = await client.post(
       url,
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer $accessToken',
       },
       body: json.encode(requestBody),
     );
@@ -56,7 +53,6 @@ class BubbleRemoteDataSource {
   }
 
   Future<List<BubbleModel>> getBubbles({
-    String? accessToken,
     double? swLat,
     double? swLng,
     double? neLat,
@@ -76,7 +72,6 @@ class BubbleRemoteDataSource {
 
     final headers = <String, String>{
       'Content-Type': 'application/json',
-      if (accessToken != null) 'Authorization': 'Bearer $accessToken',
     };
 
     final response = await client.get(url, headers: headers);
@@ -92,7 +87,6 @@ class BubbleRemoteDataSource {
   }
 
   Future<void> deleteBubble({
-    required String accessToken,
     required String id,
   }) async {
     final url = Uri.parse('${ApiConstants.baseUrl}/api/bubbles/$id');
@@ -101,7 +95,6 @@ class BubbleRemoteDataSource {
       url,
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer $accessToken',
       },
     );
 

@@ -8,6 +8,8 @@ class Bubble {
   final List<String>? imageUrls;
   final DateTime? createdAt;
   final DateTime? expiresAt;
+  final String? userName;
+  final String? userDisplayName;
 
   const Bubble({
     this.id,
@@ -19,5 +21,7 @@ class Bubble {
     this.imageUrls,
     this.createdAt,
     this.expiresAt,
+    this.userName,
+    this.userDisplayName,
   });
 }

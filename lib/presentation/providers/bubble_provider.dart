@@ -9,6 +9,13 @@ enum BubblePostState {
   error,
 }
 
+enum BubbleFetchState {
+  idle,
+  loading,
+  success,
+  error,
+}
+
 class BubbleProvider with ChangeNotifier {
   final BubbleRepository repository;
 
@@ -18,9 +25,17 @@ class BubbleProvider with ChangeNotifier {
   String? _errorMessage;
   Bubble? _lastPostedBubble;
 
+  BubbleFetchState _fetchState = BubbleFetchState.idle;
+  List<Bubble> _bubbles = [];
+  String? _fetchErrorMessage;
+
   BubblePostState get postState => _postState;
   String? get errorMessage => _errorMessage;
   Bubble? get lastPostedBubble => _lastPostedBubble;
+
+  BubbleFetchState get fetchState => _fetchState;
+  List<Bubble> get bubbles => _bubbles;
+  String? get fetchErrorMessage => _fetchErrorMessage;
 
   Future<void> createBubble({
     required String body,
@@ -52,6 +67,44 @@ class BubbleProvider with ChangeNotifier {
       _postState = BubblePostState.error;
       notifyListeners();
       rethrow;
+    }
+  }
+
+  Future<void> fetchBubbles({
+    double? swLat,
+    double? swLng,
+    double? neLat,
+    double? neLng,
+    String? breathType,
+  }) async {
+    _fetchState = BubbleFetchState.loading;
+    _fetchErrorMessage = null;
+    notifyListeners();
+
+    try {
+      print('BubbleProvider: Fetching bubbles...');
+      final bubbles = await repository.getBubbles(
+        swLat: swLat,
+        swLng: swLng,
+        neLat: neLat,
+        neLng: neLng,
+        breathType: breathType,
+      );
+
+      print('BubbleProvider: Fetched ${bubbles.length} bubbles');
+      for (final bubble in bubbles) {
+        print('  - ${bubble.body} at (${bubble.latitude}, ${bubble.longitude})');
+      }
+
+      _bubbles = bubbles;
+      _fetchState = BubbleFetchState.success;
+      notifyListeners();
+    } catch (e, stackTrace) {
+      print('BubbleProvider: Error fetching bubbles: $e');
+      print('Stack trace: $stackTrace');
+      _fetchErrorMessage = e.toString();
+      _fetchState = BubbleFetchState.error;
+      notifyListeners();
     }
   }
 

@@ -7,7 +7,11 @@
       "Bash(xcrun simctl io:*)",
       "Bash(curl:*)",
       "Bash(xcrun simctl addmedia:*)",
-      "Bash(flutter clean:*)"
+      "Bash(flutter clean:*)",
+      "Bash(flutter analyze:*)",
+      "Bash(docker-compose exec app bin/rails console:*)",
+      "Bash(docker-compose restart:*)",
+      "Bash(docker-compose logs:*)"
     ]
   }
 }

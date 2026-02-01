@@ -11,6 +11,8 @@ class BubbleModel extends Bubble {
     super.imageUrls,
     super.createdAt,
     super.expiresAt,
+    super.userName,
+    super.userDisplayName,
   });
 
   factory BubbleModel.fromJson(Map<String, dynamic> json) {
@@ -30,6 +32,15 @@ class BubbleModel extends Bubble {
         ?.map((img) => (img as Map<String, dynamic>)['url'] as String)
         .toList();
 
+    // Extract user info
+    String? userName;
+    String? userDisplayName;
+    if (json['user'] is Map<String, dynamic>) {
+      final user = json['user'] as Map<String, dynamic>;
+      userName = user['username'] as String?;
+      userDisplayName = user['display_name'] as String?;
+    }
+
     return BubbleModel(
       id: json['id']?.toString(),
       body: json['body'] as String,
@@ -44,6 +55,8 @@ class BubbleModel extends Bubble {
       expiresAt: json['expires_at'] != null
           ? DateTime.parse(json['expires_at'] as String)
           : null,
+      userName: userName,
+      userDisplayName: userDisplayName,
     );
   }
 

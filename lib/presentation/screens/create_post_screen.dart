@@ -205,7 +205,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               onPressed: _canPost && !_isPosting ? _handlePost : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF1D9BF0),
-                disabledBackgroundColor: const Color(0xFF1D9BF0).withOpacity(0.5),
+                disabledBackgroundColor: const Color(0xFF1D9BF0).withValues(alpha: 0.5),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
                 ),

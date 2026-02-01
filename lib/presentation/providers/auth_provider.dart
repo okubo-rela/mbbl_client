@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import '../../domain/entities/auth_tokens.dart';
 import '../../domain/entities/device.dart';
 import '../../domain/entities/user.dart';
@@ -15,6 +17,16 @@ class AuthProvider extends ChangeNotifier {
   Device? _device;
   AuthTokens? _tokens;
   String? _errorMessage;
+
+  // Mutex for token refresh
+  bool _refreshInProgress = false;
+  Completer<void>? _refreshCompleter;
+
+  // Timer for proactive token refresh
+  Timer? _refreshTimer;
+
+  // App lifecycle listener for foreground/background detection
+  AppLifecycleListener? _lifecycleListener;
 
   AuthState get state => _state;
   User? get user => _user;
@@ -47,12 +59,18 @@ class AuthProvider extends ChangeNotifier {
         }
         if (_user != null) {
           _setState(AuthState.authenticated);
+          _startTokenRefreshTimer();
+          _startAppLifecycleListener();
         } else {
           _setState(AuthState.unauthenticated);
         }
       } else {
         _setState(AuthState.unauthenticated);
       }
+    } on DeviceRevokedException {
+      // Already handled in _refreshTokensInternal, state is unauthenticated
+    } on InvalidTokenException {
+      // Already handled in _refreshTokensInternal, state is unauthenticated
     } catch (e) {
       _errorMessage = e.toString();
       _setState(AuthState.error);
@@ -76,6 +94,8 @@ class AuthProvider extends ChangeNotifier {
       _tokens = result['tokens'] as AuthTokens;
 
       _setState(AuthState.authenticated);
+      _startTokenRefreshTimer();
+      _startAppLifecycleListener();
     } on InvalidTokenException {
       _errorMessage = 'Invalid credentials';
       _setState(AuthState.unauthenticated);
@@ -89,6 +109,10 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    _refreshTimer?.cancel();
+    _refreshTimer = null;
+    _lifecycleListener?.dispose();
+    _lifecycleListener = null;
     _setState(AuthState.loading);
 
     try {
@@ -103,6 +127,10 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> logoutAll() async {
+    _refreshTimer?.cancel();
+    _refreshTimer = null;
+    _lifecycleListener?.dispose();
+    _lifecycleListener = null;
     _setState(AuthState.loading);
 
     try {
@@ -117,8 +145,29 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> refreshTokensIfNeeded() async {
-    if (_tokens != null && _tokens!.shouldRefresh()) {
+    // If refresh is already in progress, wait for it to complete
+    if (_refreshInProgress) {
+      return _refreshCompleter?.future ?? Future.value();
+    }
+
+    // Check if refresh is needed
+    if (_tokens == null || !_tokens!.shouldRefresh()) {
+      return;
+    }
+
+    // Start refresh with mutex lock
+    _refreshInProgress = true;
+    _refreshCompleter = Completer<void>();
+
+    try {
       await _refreshTokensInternal();
+      _refreshCompleter!.complete();
+    } catch (e) {
+      _refreshCompleter!.completeError(e);
+      rethrow;
+    } finally {
+      _refreshInProgress = false;
+      _refreshCompleter = null;
     }
   }
 
@@ -131,14 +180,17 @@ class AuthProvider extends ChangeNotifier {
       _user = null;
       _tokens = null;
       _setState(AuthState.unauthenticated);
+      rethrow;
     } on InvalidTokenException {
       _errorMessage = 'Session expired';
       _user = null;
       _tokens = null;
       _setState(AuthState.unauthenticated);
+      rethrow;
     } catch (e) {
       _errorMessage = 'Token refresh failed: $e';
       _setState(AuthState.error);
+      rethrow;
     }
   }
 
@@ -150,5 +202,53 @@ class AuthProvider extends ChangeNotifier {
   void clearError() {
     _errorMessage = null;
     notifyListeners();
+  }
+
+  void _startTokenRefreshTimer() {
+    _refreshTimer?.cancel();
+
+    // Token expiry is 15 minutes (900 seconds), check every half of that (7.5 minutes = 450 seconds)
+    const checkInterval = Duration(seconds: 450);
+
+    _refreshTimer = Timer.periodic(
+      checkInterval,
+      (_) => _checkAndRefreshTokens(),
+    );
+  }
+
+  void _startAppLifecycleListener() {
+    _lifecycleListener?.dispose();
+
+    try {
+      _lifecycleListener = AppLifecycleListener(
+        onResume: () {
+          // App returned to foreground - check if token needs refresh
+          _checkAndRefreshTokens();
+        },
+      );
+    } catch (e) {
+      // AppLifecycleListener requires Flutter binding initialization
+      // In tests or certain contexts, this may not be available
+      // Silently fail - timer-based refresh will still work
+      if (kDebugMode) {
+        print('Failed to start AppLifecycleListener: $e');
+      }
+    }
+  }
+
+  Future<void> _checkAndRefreshTokens() async {
+    try {
+      await refreshTokensIfNeeded();
+    } catch (e) {
+      // Refresh failed, logout the user
+      await logout();
+    }
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    _lifecycleListener?.dispose();
+    super.dispose();
   }
 }
