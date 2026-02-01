@@ -4,6 +4,7 @@ import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart' as geo;
 import '../providers/auth_provider.dart';
 import 'login_screen.dart';
+import 'create_post_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -416,14 +417,17 @@ class _HomeScreenState extends State<HomeScreen> {
                                 color: Colors.white,
                                 size: 32,
                               ),
-                              onPressed: () {
-                                // TODO: Open post creation screen/bottom sheet
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('投稿機能は準備中です'),
-                                    duration: Duration(seconds: 2),
+                              onPressed: () async {
+                                final result = await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const CreatePostScreen(),
                                   ),
                                 );
+                                if (result == true && mounted) {
+                                  // Post was successful, refresh bubbles if needed
+                                  // TODO: Refresh map bubbles
+                                }
                               },
                             ),
                           ),

@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(flutter pub get:*)",
+      "Bash(flutter devices:*)",
+      "Bash(flutter run:*)",
+      "Bash(xcrun simctl io:*)",
+      "Bash(curl:*)",
+      "Bash(xcrun simctl addmedia:*)",
+      "Bash(flutter clean:*)"
+    ]
+  }
+}

@@ -10,8 +10,11 @@ import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'core/constants/mapbox_constants.dart';
 import 'data/datasources/auth_local_datasource.dart';
 import 'data/datasources/auth_remote_datasource.dart';
+import 'data/datasources/bubble_remote_datasource.dart';
 import 'data/repositories/auth_repository_impl.dart';
+import 'data/repositories/bubble_repository_impl.dart';
 import 'presentation/providers/auth_provider.dart';
+import 'presentation/providers/bubble_provider.dart';
 import 'presentation/screens/splash_screen.dart';
 
 void main() async {
@@ -41,11 +44,20 @@ void main() async {
     deviceInfo: deviceInfo,
   );
 
+  final authProvider = AuthProvider(repository: authRepository);
+
+  final bubbleRemoteDataSource = BubbleRemoteDataSource(client: httpClient);
+  final bubbleRepository = BubbleRepositoryImpl(
+    remoteDataSource: bubbleRemoteDataSource,
+    getAccessToken: () => authProvider.tokens?.accessToken ?? '',
+  );
+
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider.value(value: authProvider),
         ChangeNotifierProvider(
-          create: (_) => AuthProvider(repository: authRepository),
+          create: (_) => BubbleProvider(repository: bubbleRepository),
         ),
       ],
       child: const MyApp(),
